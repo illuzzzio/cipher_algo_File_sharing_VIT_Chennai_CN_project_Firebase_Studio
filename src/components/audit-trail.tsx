@@ -1,8 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import type { AuditEntry } from '@/lib/types';
 import { FileText, KeyRound, ArrowRight, Lock, Unlock, Trash2 } from 'lucide-react';
@@ -11,20 +14,52 @@ interface AuditTrailProps {
   auditLog: AuditEntry[];
 }
 
-const ActionIcon = ({ action }: { action: AuditEntry['action']}) => {
-    switch (action) {
-        case 'Encryption':
-            return <Lock className="h-5 w-5 text-primary" />;
-        case 'Decryption':
-            return <Unlock className="h-5 w-5 text-accent-foreground" />;
-        case 'Deletion':
-            return <Trash2 className="h-5 w-5 text-destructive" />;
-        default:
-            return <FileText className="h-5 w-5 text-muted-foreground" />;
-    }
-}
+const ActionIcon = ({ action }: { action: AuditEntry['action'] }) => {
+  switch (action) {
+    case 'Encryption':
+      return <Lock className="h-5 w-5 text-primary" />;
+    case 'Decryption':
+      return <Unlock className="h-5 w-5 text-accent-foreground" />;
+    case 'Deletion':
+      return <Trash2 className="h-5 w-5 text-destructive" />;
+    default:
+      return <FileText className="h-5 w-5 text-muted-foreground" />;
+  }
+};
 
 export function AuditTrail({ auditLog }: AuditTrailProps) {
+  const [accessKey, setAccessKey] = useState('');
+  const [hasAccess, setHasAccess] = useState(false);
+  const correctKey = '1234'; // simple frontend demo only
+
+  const handleAccess = () => {
+    if (accessKey === correctKey) {
+      setHasAccess(true);
+    } else {
+      alert('Invalid access key. Please try again.');
+    }
+  };
+
+  if (!hasAccess) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Admin Access Required</CardTitle>
+          <CardDescription>Enter the admin access key to view the audit trail.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <Input
+            type="password"
+            placeholder="Enter access key"
+            value={accessKey}
+            onChange={(e) => setAccessKey(e.target.value)}
+          />
+          <Button onClick={handleAccess}>Unlock Audit Trail</Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -57,7 +92,12 @@ export function AuditTrail({ auditLog }: AuditTrailProps) {
                 <AccordionContent className="space-y-4 pt-2">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <KeyRound className="h-4 w-4" />
-                    <span>Cipher Key Used: <span className="font-mono text-foreground bg-muted px-2 py-1 rounded-md">{log.key}</span></span>
+                    <span>
+                      Cipher Key Used:{' '}
+                      <span className="font-mono text-foreground bg-muted px-2 py-1 rounded-md">
+                        {log.key}
+                      </span>
+                    </span>
                   </div>
 
                   <div className="grid md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
@@ -70,7 +110,7 @@ export function AuditTrail({ auditLog }: AuditTrailProps) {
                         aria-label={`Content before ${log.action}`}
                       />
                     </div>
-                    
+
                     <ArrowRight className="h-6 w-6 text-muted-foreground mx-auto my-0 md:my-0" />
 
                     <div className="space-y-2">
